@@ -1,0 +1,41 @@
+name: Fate-Suite Cache
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fate-cache
+
+jobs:
+  fate_cache:
+    runs-on: ubuntu-latest
+    container: ghcr.io/ffmpeg-builds/ffmpeg-builds/base:latest
+    steps:
+      - name: Restore Cached Fate-Suite
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: fate-suite
+          key: fate-suite
+          restore-keys: |
+            fate-suite-
+      - name: Sync Fate-Suite
+        id: fate
+        run: |
+          rsync -rltLW --delete --timeout=60 --contimeout=60 rsync://fate-suite.ffmpeg.org/fate-suite/ fate-suite
+          echo "hash=$(find fate-suite -type f -printf "%P %s %T@\n" | sort | sha256sum | cut -d' ' -f1)" >> $GITHUB_OUTPUT
+      - name: Cache Fate-Suite
+        if: format('fate-suite-{0}', steps.fate.outputs.hash) != steps.cache.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: fate-suite
+          key: fate-suite-${{ steps.fate.outputs.hash }}
