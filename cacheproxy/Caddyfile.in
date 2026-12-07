@@ -9,13 +9,22 @@ http://:8080 {
         level INFO
     }
 
-    rewrite * @@@REV_TARGET_PATH@@@{uri}
-    reverse_proxy * @@@REV_TARGET_BASE@@@ {
-        header_up Authorization "Bearer @@@BEARER_TOKEN@@@"
+    @lookup path /twirp/github.actions.results.api.v1.CacheService/GetCacheEntryDownloadURL
+    handle @lookup {
+        rewrite * @@@REV_TARGET_PATH@@@{uri}
+        reverse_proxy * @@@REV_TARGET_BASE@@@ {
+            header_up Authorization "Bearer @@@BEARER_TOKEN@@@"
 
-        header_up Host {http.reverse_proxy.upstream.host}
-        header_up -X-Forwarded-For
-        header_up -X-Forwarded-Proto
-        header_up -X-Forwarded-Host
+            header_up Host {http.reverse_proxy.upstream.host}
+            header_up -X-Forwarded-For
+            header_up -X-Forwarded-Proto
+            header_up -X-Forwarded-Host
+        }
+    }
+
+    # Read-only for jobs. Without a JSON body, actions/cache retries the request.
+    handle {
+        header Content-Type application/json
+        respond `{"code":"permission_denied","msg":"cache write denied: read-only cache proxy"}` 403
     }
 }
