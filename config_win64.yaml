@@ -9,7 +9,9 @@ runner:
   timeout: 3h
   shutdown_timeout: 1h
   insecure: false
-  fetch_timeout: 5s
+  fetch_timeout: 10s
+  fetch_interval: 10s
+  report_interval: 10s
   labels: ["gh-win64:host"]
 
 cache:
